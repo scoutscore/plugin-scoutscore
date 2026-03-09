@@ -43,7 +43,8 @@ function parseLeaderboardIntent(text: string): LeaderboardOptions {
   // Extract limit
   const limitMatch = lower.match(/\btop\s+(\d+)\b|\b(\d+)\s+services?\b/);
   if (limitMatch) {
-    options.limit = Math.min(parseInt(limitMatch[1] || limitMatch[2], 10), 50);
+    const parsed = parseInt(limitMatch[1] || limitMatch[2], 10);
+    options.limit = Math.min(Number.isNaN(parsed) ? 10 : parsed, 50);
   }
 
   return options;
@@ -79,7 +80,7 @@ export const browseLeaderboardAction: Action = {
   ) => {
     const client = getScoutClient(runtime);
     if (!client) {
-      callback?.({ text: "Scout plugin is not properly initialized." });
+      await callback?.({ text: "Scout plugin is not properly initialized." });
       return { success: false };
     }
 
@@ -110,10 +111,11 @@ export const browseLeaderboardAction: Action = {
         }
       }
 
-      callback?.({ text: lines.join("\n") });
+      await callback?.({ text: lines.join("\n") });
       return { success: true, data: result as unknown as Record<string, unknown> };
-    } catch (err: any) {
-      callback?.({ text: `Failed to fetch leaderboard: ${err.message}` });
+    } catch (err: unknown) {
+      const apiErr = err as { message?: string };
+      await callback?.({ text: `Failed to fetch leaderboard: ${apiErr.message ?? "Unknown error"}` });
       return { success: false };
     }
   },

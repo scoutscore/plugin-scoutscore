@@ -2,11 +2,11 @@ import type { Action, IAgentRuntime, Memory, State, HandlerCallback } from "@eli
 import type { SkillScoreResponse, SkillScanResponse } from "../client/types.js";
 import { getScoutClient } from "../runtime-store.js";
 
-const GITHUB_REGEX = /github\.com\/([^/\s]+\/[^/\s]+)/;
+const GITHUB_REGEX = /github\.com\/([^/\s]+\/[^/\s.]+)/;
 
 function extractGitHubRepo(text: string): string | null {
   const match = text.match(GITHUB_REGEX);
-  return match ? match[1] : null;
+  return match ? match[1].replace(/\.git$/, "") : null;
 }
 
 function formatSkillResult(result: SkillScoreResponse | SkillScanResponse, label: string): string {
@@ -14,7 +14,7 @@ function formatSkillResult(result: SkillScoreResponse | SkillScanResponse, label
     `**Skill Scan: ${label}**`,
     "",
     `**Score**: ${result.score}/100`,
-    `**Badge**: ${badgeEmoji(result.badge)} ${result.badge.toUpperCase()}`,
+    `**Badge**: ${badgeLabel(result.badge)}`,
     `**Scanned**: ${result.scanned_at}`,
   ];
 
@@ -90,7 +90,7 @@ export const scanSkillAction: Action = {
     const text = message.content.text || "";
     const client = getScoutClient(runtime);
     if (!client) {
-      callback?.({ text: "Scout plugin is not properly initialized." });
+      await callback?.({ text: "Scout plugin is not properly initialized." });
       return { success: false };
     }
 
@@ -99,33 +99,35 @@ export const scanSkillAction: Action = {
     if (repo) {
       try {
         const result = await client.getSkillScore("github", repo, { fetch: true });
-        callback?.({ text: formatSkillResult(result, repo) });
+        await callback?.({ text: formatSkillResult(result, repo) });
         return { success: true, data: result as unknown as Record<string, unknown> };
-      } catch (err: any) {
-        callback?.({ text: `Failed to scan ${repo}: ${err.message}` });
+      } catch (err: unknown) {
+        const apiErr = err as { message?: string };
+        await callback?.({ text: `Failed to scan ${repo}: ${apiErr.message ?? "Unknown error"}` });
         return { success: false };
       }
     }
 
     // If code files are attached in content (dynamic ELIZA content properties)
-    const content = message.content as Record<string, unknown>;
-    const files = content.files as Record<string, string> | undefined;
-    if (files && Object.keys(files).length > 0) {
+    const files = (message.content as Record<string, unknown>).files;
+    if (files && typeof files === "object" && Object.keys(files).length > 0) {
       try {
+        const skillName = (message.content as Record<string, unknown>).skillName;
         const result = await client.scanSkill({
           source: "upload",
-          identifier: (content.skillName as string) || "unknown-skill",
-          files,
+          identifier: (typeof skillName === "string" ? skillName : null) || "unknown-skill",
+          files: files as Record<string, string>,
         });
-        callback?.({ text: formatSkillResult(result, result.skill) });
+        await callback?.({ text: formatSkillResult(result, result.skill) });
         return { success: true, data: result as unknown as Record<string, unknown> };
-      } catch (err: any) {
-        callback?.({ text: `Skill scan failed: ${err.message}` });
+      } catch (err: unknown) {
+        const apiErr = err as { message?: string };
+        await callback?.({ text: `Skill scan failed: ${apiErr.message ?? "Unknown error"}` });
         return { success: false };
       }
     }
 
-    callback?.({ text: "To scan a skill, provide a GitHub URL (e.g., github.com/owner/repo) or attach code files." });
+    await callback?.({ text: "To scan a skill, provide a GitHub URL (e.g., github.com/owner/repo) or attach code files." });
     return { success: false };
   },
 
@@ -136,12 +138,12 @@ export const scanSkillAction: Action = {
   ],
 };
 
-function badgeEmoji(badge: string): string {
+function badgeLabel(badge: string): string {
   switch (badge) {
-    case "safe": return "[SAFE]";
-    case "caution": return "[CAUTION]";
-    case "warning": return "[WARNING]";
-    case "danger": return "[DANGER]";
-    default: return "";
+    case "safe": return "SAFE";
+    case "caution": return "CAUTION";
+    case "warning": return "WARNING";
+    case "danger": return "DANGER";
+    default: return badge.toUpperCase();
   }
 }

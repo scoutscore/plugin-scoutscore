@@ -11,7 +11,8 @@ function extractAmount(text: string): number | undefined {
   const match = text.match(AMOUNT_REGEX);
   if (!match) return undefined;
   const raw = (match[1] || match[2]).replace(/,/g, "");
-  return parseFloat(raw);
+  const amount = parseFloat(raw);
+  return Number.isNaN(amount) ? undefined : amount;
 }
 
 export const transactionGuardEvaluator: Evaluator = {
@@ -42,7 +43,12 @@ export const transactionGuardEvaluator: Evaluator = {
 
     const client = getScoutClient(runtime);
     const config = getScoutConfig(runtime);
-    if (!client || !config) return { success: true };
+    if (!client || !config) {
+      await callback?.({
+        text: `Transaction advisory: Scout plugin is not initialized. Cannot verify trust for ${domain}. Proceed with caution.`,
+      });
+      return { success: true, data: { blocked: false, warning: true, reason: "plugin_not_initialized" } };
+    }
 
     try {
       const result = await client.getServiceScore(domain);
@@ -52,7 +58,7 @@ export const transactionGuardEvaluator: Evaluator = {
       // Check auto-reject flags
       if (hasAutoRejectFlag(flags, config.autoRejectFlags)) {
         const matchedFlags = flags.filter((f) => config.autoRejectFlags.includes(f));
-        callback?.({
+        await callback?.({
           text: `Transaction BLOCKED: ${domain} (score ${score}/100, ${level}) has auto-reject flags: ${matchedFlags.join(", ")}. ` +
             `This service is not safe for x402 payments.`,
         });
@@ -61,7 +67,7 @@ export const transactionGuardEvaluator: Evaluator = {
 
       // Check minimum score
       if (score < config.minServiceScore) {
-        callback?.({
+        await callback?.({
           text: `Transaction WARNING: ${domain} (score ${score}/100, ${level}) is below the minimum trust threshold of ${config.minServiceScore}. ` +
             `Verdict: ${recommendation.verdict}. Proceeding is not recommended.`,
         });
@@ -71,7 +77,7 @@ export const transactionGuardEvaluator: Evaluator = {
       // Check transaction amount against recommendation
       const rec = getTransactionRecommendation(score, amount);
       if (amount !== undefined && !rec.safe) {
-        callback?.({
+        await callback?.({
           text: `Transaction advisory: ${domain} (score ${score}/100, ${level}) - ${rec.message}`,
         });
         return { success: true, data: { blocked: false, warning: true, reason: "exceeds_max_transaction" } };
@@ -79,7 +85,7 @@ export const transactionGuardEvaluator: Evaluator = {
 
       // All clear
       if (amount !== undefined) {
-        callback?.({
+        await callback?.({
           text: `Transaction advisory: ${domain} (score ${score}/100, ${level}) - ${rec.message}`,
         });
       }
@@ -87,7 +93,7 @@ export const transactionGuardEvaluator: Evaluator = {
       return { success: true, data: { blocked: false, warning: false } };
     } catch {
       // If we can't reach Scout, note it but don't block
-      callback?.({
+      await callback?.({
         text: `Transaction advisory: Unable to verify trust for ${domain}. Scout may be temporarily unavailable. Proceed with caution.`,
       });
       return { success: true, data: { blocked: false, warning: true, reason: "api_unavailable" } };

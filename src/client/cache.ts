@@ -31,7 +31,10 @@ export class ScoutCache {
   }
 
   set<T>(key: string, value: T): void {
-    // Evict oldest entries if at capacity
+    // Evict expired entries first, then oldest if still at capacity
+    if (this.store.size >= this.maxEntries) {
+      this.pruneExpired();
+    }
     if (this.store.size >= this.maxEntries) {
       const firstKey = this.store.keys().next().value;
       if (firstKey !== undefined) {
@@ -59,5 +62,14 @@ export class ScoutCache {
 
   get size(): number {
     return this.store.size;
+  }
+
+  private pruneExpired(): void {
+    const now = Date.now();
+    for (const [key, entry] of this.store) {
+      if (now > entry.expiresAt) {
+        this.store.delete(key);
+      }
+    }
   }
 }

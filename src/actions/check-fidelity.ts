@@ -1,6 +1,7 @@
 import type { Action, IAgentRuntime, Memory, State, HandlerCallback } from "@elizaos/core";
 import { extractDomain } from "../utils/domain.js";
 import { getScoutClient } from "../runtime-store.js";
+import { ScoutApiError } from "../client/scout-client.js";
 
 export const checkFidelityAction: Action = {
   name: "CHECK_FIDELITY",
@@ -33,13 +34,13 @@ export const checkFidelityAction: Action = {
     const text = message.content.text || "";
     const domain = extractDomain(text);
     if (!domain) {
-      callback?.({ text: "Please provide a domain to check fidelity for." });
+      await callback?.({ text: "Please provide a domain to check fidelity for." });
       return { success: false };
     }
 
     const client = getScoutClient(runtime);
     if (!client) {
-      callback?.({ text: "Scout plugin is not properly initialized." });
+      await callback?.({ text: "Scout plugin is not properly initialized." });
       return { success: false };
     }
 
@@ -69,15 +70,22 @@ export const checkFidelityAction: Action = {
         lines.push("", "_Fresh probe performed (bypassed cache)._");
       }
 
-      callback?.({ text: lines.join("\n") });
+      await callback?.({ text: lines.join("\n") });
       return { success: true, data: result as unknown as Record<string, unknown> };
-    } catch (err: any) {
-      const msg = err.statusCode === 404
-        ? `Service "${domain}" was not found in Scout's database.`
-        : err.statusCode === 422
-        ? `Service "${domain}" has no endpoint URL available for fidelity probing.`
-        : `Fidelity check failed: ${err.message}`;
-      callback?.({ text: msg });
+    } catch (err: unknown) {
+      let msg: string;
+      if (err instanceof ScoutApiError) {
+        if (err.statusCode === 404) {
+          msg = `Service "${domain}" was not found in Scout's database.`;
+        } else if (err.statusCode === 422) {
+          msg = `Service "${domain}" has no endpoint URL available for fidelity probing.`;
+        } else {
+          msg = `Fidelity check failed: ${err.message}`;
+        }
+      } else {
+        msg = `Fidelity check failed: ${err instanceof Error ? err.message : "Unknown error"}`;
+      }
+      await callback?.({ text: msg });
       return { success: false };
     }
   },

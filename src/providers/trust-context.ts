@@ -25,7 +25,7 @@ export const trustContextProvider: Provider = {
     }
 
     const contextParts: string[] = [];
-    const trustData: Record<string, any> = {};
+    const trustData: Record<string, unknown> = {};
 
     // Score up to 3 domains to avoid excessive API calls per message
     const domainsToCheck = domains.slice(0, 3);

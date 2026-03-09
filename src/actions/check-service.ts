@@ -2,6 +2,7 @@ import type { Action, IAgentRuntime, Memory, State, HandlerCallback } from "@eli
 import { formatFlagsForDisplay } from "../utils/flag-interpreter.js";
 import { extractDomain } from "../utils/domain.js";
 import { getScoutClient } from "../runtime-store.js";
+import { ScoutApiError } from "../client/scout-client.js";
 
 export const checkServiceAction: Action = {
   name: "CHECK_SERVICE_TRUST",
@@ -35,13 +36,13 @@ export const checkServiceAction: Action = {
     const text = message.content.text || "";
     const domain = extractDomain(text);
     if (!domain) {
-      callback?.({ text: "I couldn't find a domain in your message. Please provide a domain like 'recoupable.com'." });
+      await callback?.({ text: "I couldn't find a domain in your message. Please provide a domain like 'recoupable.com'." });
       return { success: false };
     }
 
     const client = getScoutClient(runtime);
     if (!client) {
-      callback?.({ text: "Scout plugin is not properly initialized." });
+      await callback?.({ text: "Scout plugin is not properly initialized." });
       return { success: false };
     }
 
@@ -80,14 +81,17 @@ export const checkServiceAction: Action = {
       }
 
       const response = lines.join("\n");
-      callback?.({ text: response });
+      await callback?.({ text: response });
 
       return { success: true, data: result as unknown as Record<string, unknown> };
-    } catch (err: any) {
-      const msg = err.statusCode === 404
-        ? `Service "${domain}" was not found in Scout's database.`
-        : `Failed to check service trust: ${err.message}`;
-      callback?.({ text: msg });
+    } catch (err: unknown) {
+      let msg: string;
+      if (err instanceof ScoutApiError && err.statusCode === 404) {
+        msg = `Service "${domain}" was not found in Scout's database.`;
+      } else {
+        msg = `Failed to check service trust: ${err instanceof Error ? err.message : "Unknown error"}`;
+      }
+      await callback?.({ text: msg });
       return { success: false };
     }
   },

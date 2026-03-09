@@ -1,6 +1,7 @@
 import type { IAgentRuntime } from "@elizaos/core";
 import type { ScoutClient } from "./client/scout-client.js";
 import type { ScoutPluginConfig } from "./config.js";
+import type { TrustMonitorService } from "./services/trust-monitor.js";
 
 /**
  * WeakMap-based runtime store for plugin state.
@@ -10,6 +11,7 @@ import type { ScoutPluginConfig } from "./config.js";
 
 const clients = new WeakMap<IAgentRuntime, ScoutClient>();
 const configs = new WeakMap<IAgentRuntime, ScoutPluginConfig>();
+const monitors = new WeakMap<IAgentRuntime, TrustMonitorService>();
 
 export function setScoutClient(runtime: IAgentRuntime, client: ScoutClient): void {
   clients.set(runtime, client);
@@ -25,4 +27,12 @@ export function setScoutConfig(runtime: IAgentRuntime, config: ScoutPluginConfig
 
 export function getScoutConfig(runtime: IAgentRuntime): ScoutPluginConfig | undefined {
   return configs.get(runtime);
+}
+
+export function setTrustMonitor(runtime: IAgentRuntime, monitor: TrustMonitorService): void {
+  monitors.set(runtime, monitor);
+}
+
+export function getTrustMonitor(runtime: IAgentRuntime): TrustMonitorService | undefined {
+  return monitors.get(runtime);
 }

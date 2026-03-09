@@ -120,7 +120,7 @@ describe("scanSkillAction", () => {
       const text = callback.mock.calls[0][0].text;
       expect(text).toContain("Skill Scan: owner/repo");
       expect(text).toContain("75/100");
-      expect(text).toContain("[CAUTION] CAUTION");
+      expect(text).toContain("CAUTION");
       expect(text).toContain("Publisher");
       expect(text).toContain("owner (score 60/100)");
       expect(text).toContain("x402 Endpoints");
@@ -156,7 +156,7 @@ describe("scanSkillAction", () => {
         runtime, makeMessage("scan github.com/owner/repo"), undefined, undefined, callback
       );
 
-      expect(callback.mock.calls[0][0].text).toContain("[SAFE] SAFE");
+      expect(callback.mock.calls[0][0].text).toContain("SAFE");
     });
 
     it("shows [DANGER] badge for dangerous score", async () => {
@@ -167,7 +167,7 @@ describe("scanSkillAction", () => {
         runtime, makeMessage("scan github.com/owner/repo"), undefined, undefined, callback
       );
 
-      expect(callback.mock.calls[0][0].text).toContain("[DANGER] DANGER");
+      expect(callback.mock.calls[0][0].text).toContain("DANGER");
     });
 
     it("handles GitHub fetch error", async () => {

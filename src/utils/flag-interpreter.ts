@@ -175,6 +175,9 @@ export function formatFlagsForDisplay(flags: string[]): string {
   const warnings = interpreted.filter(
     (f) => f.severity === "critical" || f.severity === "high"
   );
+  const notices = interpreted.filter(
+    (f) => f.severity === "medium"
+  );
   const info = interpreted.filter(
     (f) => f.severity === "info"
   );
@@ -184,6 +187,12 @@ export function formatFlagsForDisplay(flags: string[]): string {
     parts.push(
       "Warnings: " +
         warnings.map((f) => `${f.flag} (${f.description})`).join(", ")
+    );
+  }
+  if (notices.length > 0) {
+    parts.push(
+      "Notices: " +
+        notices.map((f) => `${f.flag} (${f.description})`).join(", ")
     );
   }
   if (info.length > 0) {

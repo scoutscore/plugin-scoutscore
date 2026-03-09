@@ -3,7 +3,7 @@ import type { Plugin, IAgentRuntime } from "@elizaos/core";
 import { ScoutClient } from "./client/scout-client.js";
 import { ScoutCache } from "./client/cache.js";
 import { loadConfig } from "./config.js";
-import { setScoutClient, setScoutConfig } from "./runtime-store.js";
+import { setScoutClient, setScoutConfig, setTrustMonitor, getTrustMonitor } from "./runtime-store.js";
 
 import { checkServiceAction } from "./actions/check-service.js";
 import { checkFidelityAction } from "./actions/check-fidelity.js";
@@ -43,10 +43,17 @@ export const scoutPlugin: Plugin = {
     setScoutClient(runtime, client);
     setScoutConfig(runtime, pluginConfig);
 
+    // Stop any existing monitor before starting a new one
+    const existingMonitor = getTrustMonitor(runtime);
+    if (existingMonitor) {
+      await existingMonitor.stop();
+    }
+
     // Start background monitoring if domains are configured
     if (pluginConfig.watchedDomains.length > 0) {
       try {
-        await TrustMonitorService.start(runtime);
+        const monitor = await TrustMonitorService.start(runtime);
+        setTrustMonitor(runtime, monitor);
       } catch {
         // Monitor failure should not prevent plugin initialization
       }

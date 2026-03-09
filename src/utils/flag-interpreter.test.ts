@@ -110,13 +110,12 @@ describe("formatFlagsForDisplay", () => {
     expect(result).toContain("Positives:");
   });
 
-  it("omits medium severity from display", () => {
+  it("shows medium severity as notices", () => {
     const result = formatFlagsForDisplay(["ENDPOINT_TIMEOUT"]);
-    // Medium severity is neither in warnings nor positives
+    // Medium severity flags are displayed as notices
     expect(result).not.toContain("Warnings:");
     expect(result).not.toContain("Positives:");
-    // But it's not "No flags." either since the array is non-empty
-    // The function returns empty string when no warnings and no info
-    expect(result).toBe("");
+    expect(result).toContain("Notices:");
+    expect(result).toContain("ENDPOINT_TIMEOUT");
   });
 });

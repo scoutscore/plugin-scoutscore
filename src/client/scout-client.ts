@@ -19,6 +19,7 @@ import type {
 } from "./types.js";
 
 const PLUGIN_VERSION = "0.1.0";
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 export class ScoutClient {
   private readonly baseUrl: string;
@@ -26,6 +27,7 @@ export class ScoutClient {
   private readonly apiKey?: string;
   private readonly agentId?: string;
   private readonly agentName?: string;
+  private readonly timeoutMs: number;
 
   constructor(config: ScoutClientConfig, cache: ScoutCache) {
     this.baseUrl = config.baseUrl.replace(/\/$/, "");
@@ -33,6 +35,7 @@ export class ScoutClient {
     this.apiKey = config.apiKey;
     this.agentId = config.agentId;
     this.agentName = config.agentName;
+    this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
   // ── Service Trust Scoring ───────────────────────────────────────────────
@@ -65,16 +68,18 @@ export class ScoutClient {
     domain: string,
     fresh = false
   ): Promise<FidelityResponse> {
-    const cacheKey = `fidelity:${domain}:${fresh}`;
-    const cached = this.cache.get<FidelityResponse>(cacheKey);
-    if (cached) return cached;
+    if (!fresh) {
+      const cached = this.cache.get<FidelityResponse>(`fidelity:${domain}`);
+      if (cached) return cached;
+    }
 
     const query = fresh ? "?fresh=true" : "";
     const data = await this.get<FidelityResponse>(
       `/api/bazaar/fidelity/${encodeURIComponent(domain)}${query}`,
       "CHECK_FIDELITY"
     );
-    this.cache.set(cacheKey, data);
+    // Always update the non-fresh cache with latest data
+    this.cache.set(`fidelity:${domain}`, data);
     return data;
   }
 
@@ -102,8 +107,8 @@ export class ScoutClient {
     if (options.search) params.set("search", options.search);
     if (options.category) params.set("category", options.category);
     if (options.source) params.set("source", options.source);
-    if (options.limit) params.set("limit", String(options.limit));
-    if (options.offset) params.set("offset", String(options.offset));
+    if (options.limit !== undefined) params.set("limit", String(options.limit));
+    if (options.offset !== undefined) params.set("offset", String(options.offset));
 
     const query = params.toString() ? `?${params.toString()}` : "";
     const cacheKey = `leaderboard:${query}`;
@@ -194,21 +199,28 @@ export class ScoutClient {
 
   private async get<T>(path: string, action: string): Promise<T> {
     const url = `${this.baseUrl}${path}`;
-    const response = await fetch(url, {
-      method: "GET",
-      headers: this.buildHeaders(action),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: this.buildHeaders(action),
+        signal: controller.signal,
+      });
 
-    if (!response.ok) {
-      const error = (await response.json().catch(() => ({}))) as ScoutErrorResponse;
-      throw new ScoutApiError(
-        error.error || `HTTP ${response.status}`,
-        response.status,
-        error.details
-      );
+      if (!response.ok) {
+        const error = (await response.json().catch(() => ({}))) as ScoutErrorResponse;
+        throw new ScoutApiError(
+          error.error || `HTTP ${response.status}`,
+          response.status,
+          error.details
+        );
+      }
+
+      return (await response.json()) as T;
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    return (await response.json()) as T;
   }
 
   private async post<T>(
@@ -217,22 +229,29 @@ export class ScoutClient {
     action: string
   ): Promise<T> {
     const url = `${this.baseUrl}${path}`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: this.buildHeaders(action),
-      body: JSON.stringify(body),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: this.buildHeaders(action),
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
 
-    if (!response.ok) {
-      const error = (await response.json().catch(() => ({}))) as ScoutErrorResponse;
-      throw new ScoutApiError(
-        error.error || `HTTP ${response.status}`,
-        response.status,
-        error.details
-      );
+      if (!response.ok) {
+        const error = (await response.json().catch(() => ({}))) as ScoutErrorResponse;
+        throw new ScoutApiError(
+          error.error || `HTTP ${response.status}`,
+          response.status,
+          error.details
+        );
+      }
+
+      return (await response.json()) as T;
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    return (await response.json()) as T;
   }
 }
 

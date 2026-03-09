@@ -16,7 +16,7 @@ const DOMAIN_REGEX_GLOBAL = /(?:https?:\/\/)?([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a
 export function extractDomain(text: string): string | null {
   if (text.length > MAX_INPUT_LENGTH) text = text.slice(0, MAX_INPUT_LENGTH);
   const match = text.match(DOMAIN_REGEX);
-  return match ? match[1] : null;
+  return match ? match[1].toLowerCase() : null;
 }
 
 /**
@@ -27,7 +27,7 @@ export function extractDomains(text: string): string[] {
   const matches = text.matchAll(DOMAIN_REGEX_GLOBAL);
   const domains = new Set<string>();
   for (const match of matches) {
-    domains.add(match[1]);
+    domains.add(match[1].toLowerCase());
   }
   return [...domains];
 }

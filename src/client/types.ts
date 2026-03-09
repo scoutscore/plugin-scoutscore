@@ -386,4 +386,5 @@ export interface ScoutClientConfig {
   agentId?: string;
   agentName?: string;
   pluginVersion?: string;
+  timeoutMs?: number;
 }

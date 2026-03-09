@@ -31,17 +31,17 @@ export const batchScoreAction: Action = {
   ) => {
     const domains = extractDomains(message.content.text || "");
     if (domains.length < 2) {
-      callback?.({ text: "Please provide at least 2 domains to compare." });
+      await callback?.({ text: "Please provide at least 2 domains to compare." });
       return { success: false };
     }
     if (domains.length > 20) {
-      callback?.({ text: "Batch scoring supports up to 20 domains at a time." });
+      await callback?.({ text: "Batch scoring supports up to 20 domains at a time." });
       return { success: false };
     }
 
     const client = getScoutClient(runtime);
     if (!client) {
-      callback?.({ text: "Scout plugin is not properly initialized." });
+      await callback?.({ text: "Scout plugin is not properly initialized." });
       return { success: false };
     }
 
@@ -73,10 +73,11 @@ export const batchScoreAction: Action = {
         );
       }
 
-      callback?.({ text: lines.join("\n") });
+      await callback?.({ text: lines.join("\n") });
       return { success: true, data: result as unknown as Record<string, unknown> };
-    } catch (err: any) {
-      callback?.({ text: `Batch scoring failed: ${err.message}` });
+    } catch (err: unknown) {
+      const apiErr = err as { message?: string };
+      await callback?.({ text: `Batch scoring failed: ${apiErr.message ?? "Unknown error"}` });
       return { success: false };
     }
   },

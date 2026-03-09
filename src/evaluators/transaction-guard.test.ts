@@ -172,15 +172,22 @@ describe("transactionGuardEvaluator", () => {
       );
     });
 
-    it("succeeds silently when plugin is not initialized", async () => {
+    it("warns but does not block when plugin is not initialized", async () => {
       const bareRuntime = makeRuntime();
       // No client/config set
+      const callback = vi.fn();
 
       const result = await transactionGuardEvaluator.handler(
-        bareRuntime, makeMessage("pay $100 to test.com"), undefined, undefined, vi.fn()
+        bareRuntime, makeMessage("pay $100 to test.com"), undefined, undefined, callback
       );
 
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({
+        success: true,
+        data: { blocked: false, warning: true, reason: "plugin_not_initialized" },
+      });
+      expect(callback).toHaveBeenCalledWith(
+        expect.objectContaining({ text: expect.stringContaining("not initialized") })
+      );
     });
 
     it("parses $5.5 correctly (single decimal digit)", async () => {

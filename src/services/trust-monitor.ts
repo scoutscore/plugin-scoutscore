@@ -17,6 +17,7 @@ export class TrustMonitorService {
   private intervalId: ReturnType<typeof setInterval> | null = null;
   private previousScores = new Map<string, { score: number; level: string }>();
   private runtime: IAgentRuntime | null = null;
+  private checking = false;
 
   static async start(runtime: IAgentRuntime): Promise<TrustMonitorService> {
     const service = new TrustMonitorService();
@@ -32,7 +33,12 @@ export class TrustMonitorService {
     if (!config || config.watchedDomains.length === 0) return;
 
     const intervalMs = config.watchInterval * 60 * 1000;
-    this.intervalId = setInterval(() => this.checkWatchedDomains(), intervalMs);
+    this.intervalId = setInterval(() => {
+      if (!this.checking) {
+        this.checking = true;
+        this.checkWatchedDomains().finally(() => { this.checking = false; });
+      }
+    }, intervalMs);
 
     // Run initial check
     await this.checkWatchedDomains();
@@ -43,6 +49,7 @@ export class TrustMonitorService {
       clearInterval(this.intervalId);
       this.intervalId = null;
     }
+    this.previousScores.clear();
   }
 
   private async checkWatchedDomains(): Promise<void> {
@@ -84,8 +91,9 @@ export class TrustMonitorService {
       if (changes.length > 0) {
         this.emitChanges(changes);
       }
-    } catch {
-      // Silently fail - background monitoring should not crash the agent
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Unknown error";
+      this.runtime?.logger?.warn(`[Scout Monitor] Check failed: ${msg}`);
     }
   }
 
