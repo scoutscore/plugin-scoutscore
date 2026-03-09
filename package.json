@@ -1,0 +1,76 @@
+{
+  "name": "@scoutscore/plugin-eliza",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Scout trust intelligence plugin for ElizaOS - x402 service verification, skill scanning, and transaction safety for AI agents",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsup --format esm --dts",
+    "dev": "tsup --format esm --dts --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "eliza",
+    "elizaos",
+    "elizaos-plugins",
+    "plugin",
+    "scout",
+    "scoutscore",
+    "trust",
+    "x402",
+    "ai-agents",
+    "agent-safety"
+  ],
+  "author": "Scout <hello@scoutscore.ai>",
+  "license": "MIT",
+  "peerDependencies": {
+    "@elizaos/core": ">=1.7.0"
+  },
+  "devDependencies": {
+    "@elizaos/core": "^1.7.2",
+    "tsup": "^8.4.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  },
+  "files": [
+    "dist/",
+    "images/",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/scoutscore/plugin-scoutscore"
+  },
+  "homepage": "https://scoutscore.ai",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "agentConfig": {
+    "pluginType": "elizaos:plugin:1.0.0",
+    "pluginParameters": {
+      "SCOUT_API_URL": {
+        "type": "string",
+        "description": "Scout API base URL (default: https://scoutscore.ai)"
+      },
+      "SCOUT_API_KEY": {
+        "type": "string",
+        "description": "Optional API key for authenticated endpoints"
+      },
+      "SCOUT_MIN_SERVICE_SCORE": {
+        "type": "string",
+        "description": "Minimum trust score (0-100) to allow x402 payments (default: 50)"
+      },
+      "SCOUT_AUTO_REJECT_FLAGS": {
+        "type": "string",
+        "description": "Comma-separated flags that auto-reject services (default: WALLET_SPAM_FARM,TEMPLATE_SPAM,ENDPOINT_DOWN)"
+      },
+      "SCOUT_WATCHED_DOMAINS": {
+        "type": "string",
+        "description": "Comma-separated domains to monitor for trust changes"
+      }
+    }
+  }
+}
