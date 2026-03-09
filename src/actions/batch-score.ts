@@ -76,8 +76,7 @@ export const batchScoreAction: Action = {
       await callback?.({ text: lines.join("\n") });
       return { success: true, data: result as unknown as Record<string, unknown> };
     } catch (err: unknown) {
-      const apiErr = err as { message?: string };
-      await callback?.({ text: `Batch scoring failed: ${apiErr.message ?? "Unknown error"}` });
+      await callback?.({ text: `Batch scoring failed: ${err instanceof Error ? err.message : "Unknown error"}` });
       return { success: false };
     }
   },

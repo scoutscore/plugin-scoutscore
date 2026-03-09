@@ -114,8 +114,7 @@ export const browseLeaderboardAction: Action = {
       await callback?.({ text: lines.join("\n") });
       return { success: true, data: result as unknown as Record<string, unknown> };
     } catch (err: unknown) {
-      const apiErr = err as { message?: string };
-      await callback?.({ text: `Failed to fetch leaderboard: ${apiErr.message ?? "Unknown error"}` });
+      await callback?.({ text: `Failed to fetch leaderboard: ${err instanceof Error ? err.message : "Unknown error"}` });
       return { success: false };
     }
   },

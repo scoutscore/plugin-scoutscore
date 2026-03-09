@@ -1,6 +1,7 @@
 import type { Action, IAgentRuntime, Memory, State, HandlerCallback } from "@elizaos/core";
 import type { SkillScoreResponse, SkillScanResponse } from "../client/types.js";
 import { getScoutClient } from "../runtime-store.js";
+import { ScoutApiError } from "../client/scout-client.js";
 
 const GITHUB_REGEX = /github\.com\/([^/\s]+\/[^/\s.]+)/;
 
@@ -102,8 +103,13 @@ export const scanSkillAction: Action = {
         await callback?.({ text: formatSkillResult(result, repo) });
         return { success: true, data: result as unknown as Record<string, unknown> };
       } catch (err: unknown) {
-        const apiErr = err as { message?: string };
-        await callback?.({ text: `Failed to scan ${repo}: ${apiErr.message ?? "Unknown error"}` });
+        let msg: string;
+        if (err instanceof ScoutApiError && err.statusCode === 404) {
+          msg = `Skill "${repo}" was not found. Make sure the GitHub repo exists and is public.`;
+        } else {
+          msg = `Failed to scan ${repo}: ${err instanceof Error ? err.message : "Unknown error"}`;
+        }
+        await callback?.({ text: msg });
         return { success: false };
       }
     }
@@ -121,8 +127,7 @@ export const scanSkillAction: Action = {
         await callback?.({ text: formatSkillResult(result, result.skill) });
         return { success: true, data: result as unknown as Record<string, unknown> };
       } catch (err: unknown) {
-        const apiErr = err as { message?: string };
-        await callback?.({ text: `Skill scan failed: ${apiErr.message ?? "Unknown error"}` });
+        await callback?.({ text: `Skill scan failed: ${err instanceof Error ? err.message : "Unknown error"}` });
         return { success: false };
       }
     }

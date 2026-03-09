@@ -206,6 +206,7 @@ export class ScoutClient {
         method: "GET",
         headers: this.buildHeaders(action),
         signal: controller.signal,
+        redirect: "error",
       });
 
       if (!response.ok) {
@@ -217,7 +218,11 @@ export class ScoutClient {
         );
       }
 
-      return (await response.json()) as T;
+      const body = await response.json().catch(() => null);
+      if (body === null) {
+        throw new ScoutApiError("Invalid JSON in response body", response.status);
+      }
+      return body as T;
     } finally {
       clearTimeout(timeoutId);
     }
@@ -237,6 +242,7 @@ export class ScoutClient {
         headers: this.buildHeaders(action),
         body: JSON.stringify(body),
         signal: controller.signal,
+        redirect: "error",
       });
 
       if (!response.ok) {
@@ -248,7 +254,11 @@ export class ScoutClient {
         );
       }
 
-      return (await response.json()) as T;
+      const parsed = await response.json().catch(() => null);
+      if (parsed === null) {
+        throw new ScoutApiError("Invalid JSON in response body", response.status);
+      }
+      return parsed as T;
     } finally {
       clearTimeout(timeoutId);
     }

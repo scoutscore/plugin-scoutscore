@@ -5,6 +5,12 @@
   "description": "Scout trust intelligence plugin for ElizaOS - x402 service verification, skill scanning, and transaction safety for AI agents",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
   "scripts": {
     "build": "tsup --format esm --dts",
     "dev": "tsup --format esm --dts --watch",
@@ -27,7 +33,7 @@
   "author": "Scout <hello@scoutscore.ai>",
   "license": "MIT",
   "peerDependencies": {
-    "@elizaos/core": ">=1.7.0"
+    "@elizaos/core": "^1.7.0"
   },
   "devDependencies": {
     "@elizaos/core": "^1.7.2",

@@ -42,10 +42,10 @@ export function loadConfig(getSetting: (key: string) => string | boolean | numbe
   return {
     apiUrl: rawApiUrl || DEFAULT_CONFIG.apiUrl,
     apiKey: str(getSetting("SCOUT_API_KEY")) || DEFAULT_CONFIG.apiKey,
-    minServiceScore: intOrDefault(str(getSetting("SCOUT_MIN_SERVICE_SCORE")), DEFAULT_CONFIG.minServiceScore),
+    minServiceScore: Math.min(Math.max(intOrDefault(str(getSetting("SCOUT_MIN_SERVICE_SCORE")), DEFAULT_CONFIG.minServiceScore), 0), 100),
     autoRejectFlags: autoRejectParsed.length > 0 ? autoRejectParsed : DEFAULT_CONFIG.autoRejectFlags,
-    cacheTtl: intOrDefault(str(getSetting("SCOUT_CACHE_TTL")), DEFAULT_CONFIG.cacheTtl),
-    watchedDomains: str(getSetting("SCOUT_WATCHED_DOMAINS")).split(",").filter(Boolean).map((d) => d.trim()),
+    cacheTtl: Math.max(intOrDefault(str(getSetting("SCOUT_CACHE_TTL")), DEFAULT_CONFIG.cacheTtl), 0),
+    watchedDomains: str(getSetting("SCOUT_WATCHED_DOMAINS")).split(",").map((d) => d.trim()).filter(Boolean),
     watchInterval: Math.max(watchInterval, 1),
   };
 }

@@ -4,10 +4,14 @@
  * These tests hit the LIVE ScoutScore API at https://scoutscore.ai
  * They verify that the plugin components work end-to-end with real data.
  *
- * Run with: npx vitest run src/integration.test.ts --timeout 30000
+ * Skipped by default. Set SCOUT_INTEGRATION=1 to run:
+ *   SCOUT_INTEGRATION=1 npx vitest run src/integration.test.ts --timeout 30000
  */
 
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+
+const SKIP = !process.env.SCOUT_INTEGRATION;
+const describeIntegration = SKIP ? describe.skip : describe;
 import type { IAgentRuntime, Memory, State, HandlerCallback } from "@elizaos/core";
 import { ScoutClient, ScoutApiError } from "./client/scout-client.js";
 import { ScoutCache } from "./client/cache.js";
@@ -96,7 +100,7 @@ function createCallbackCapture(): { callback: HandlerCallback; messages: string[
 
 // ─── FLOW 1: Transaction Guard ───────────────────────────────────────────────
 
-describe("FLOW 1: Transaction Guard (Live API)", () => {
+describeIntegration("FLOW 1: Transaction Guard (Live API)", () => {
   let runtime: IAgentRuntime;
   let client: ScoutClient;
 
@@ -206,7 +210,7 @@ describe("FLOW 1: Transaction Guard (Live API)", () => {
 
 // ─── FLOW 2: Trust Context Provider ─────────────────────────────────────────
 
-describe("FLOW 2: Trust Context Provider (Live API)", () => {
+describeIntegration("FLOW 2: Trust Context Provider (Live API)", () => {
   let runtime: IAgentRuntime;
   let client: ScoutClient;
 
@@ -259,7 +263,7 @@ describe("FLOW 2: Trust Context Provider (Live API)", () => {
 
 // ─── FLOW 3: Trust Monitor Service ──────────────────────────────────────────
 
-describe("FLOW 3: Trust Monitor Service (Live API)", () => {
+describeIntegration("FLOW 3: Trust Monitor Service (Live API)", () => {
   it("should initialize and perform initial check for watched domains", async () => {
     const cache = createCache();
     const client = createClient(cache);
@@ -340,7 +344,7 @@ describe("FLOW 3: Trust Monitor Service (Live API)", () => {
 
 // ─── FLOW 4: Actions ────────────────────────────────────────────────────────
 
-describe("FLOW 4: Actions (Live API)", () => {
+describeIntegration("FLOW 4: Actions (Live API)", () => {
   let runtime: IAgentRuntime;
   let client: ScoutClient;
 
@@ -497,7 +501,7 @@ describe("FLOW 4: Actions (Live API)", () => {
 
 // ─── FLOW 5: Edge Cases ─────────────────────────────────────────────────────
 
-describe("FLOW 5: Edge Cases (Live API)", () => {
+describeIntegration("FLOW 5: Edge Cases (Live API)", () => {
   let client: ScoutClient;
 
   beforeEach(() => {
@@ -598,7 +602,7 @@ describe("FLOW 5: Edge Cases (Live API)", () => {
 
 // ─── FLOW 6: Trust Policy Provider ──────────────────────────────────────────
 
-describe("FLOW 6: Trust Policy Provider", () => {
+describeIntegration("FLOW 6: Trust Policy Provider", () => {
   it("should return policy with default settings", async () => {
     const client = createClient();
     const config = createConfig();
@@ -693,7 +697,7 @@ describe("FLOW 6: Trust Policy Provider", () => {
 
 // ─── FLOW 7: Direct API Client Methods ──────────────────────────────────────
 
-describe("FLOW 7: Direct API Client Verification", () => {
+describeIntegration("FLOW 7: Direct API Client Verification", () => {
   let client: ScoutClient;
 
   beforeAll(() => {
